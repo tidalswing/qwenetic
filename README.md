@@ -1,3 +1,5 @@
+<img src=".github/branding/tidal-swing-wave.png" alt="Tidal Swing wave" width="80" height="80">
+
 # QwenForce
 
 **Review a Salesforce field change locally before it surprises you in production.** Start with a fictional Budget field that has help text, no description, and references worth tracing. The evidence report shows the gap; Qwen drafts the questions a reviewer should ask.
