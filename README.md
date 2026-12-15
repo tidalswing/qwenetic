@@ -2,13 +2,13 @@
 
 # Qwenetic
 
-**Review a Salesforce field change locally before it surprises you in production.** Start with a fictional Budget field that has help text, no description, and references worth tracing. The evidence report shows the gap; Qwen drafts the questions a reviewer should ask.
+**Try a local, fictional demo of an evidence-first Salesforce field review.** Start with a fictional Budget field that has help text, no description, and references worth tracing. The evidence report shows the gap; Qwen drafts the questions a reviewer should ask.
 
 The project was previously published as QwenForce. The original v0.1.0 release remains available for existing downloads.
 
 ## Try the sample
 
-With Python 3.10+ and no Salesforce login:
+On macOS with Python 3.10+ and no Salesforce login (other platforms are not validated):
 
 ```sh
 python3 qwenetic.py
@@ -20,7 +20,7 @@ To have Qwen call the tool and draft a review, start Ollama with `qwen3.6:latest
 python3 qwenetic.py --model qwen3.6:latest
 ```
 
-Salesforce CLI is optional. If it is present, the one allowed tool runs exactly `sf --version` from a temporary home without org credentials, alongside the fictional evidence report. That is a routing test, **not** a Salesforce org query or validation. The starter does not run deployments, accept model-generated commands, contact an org, or send metadata to a hosted model. The model’s review is a draft; check it against the displayed evidence.
+Salesforce CLI is optional. If available on macOS, the one allowed tool runs exactly `sf --version` from a temporary home without org credentials, alongside the fictional evidence report. If the version check fails, the field review still runs. That check is a routing test, **not** a Salesforce org query or validation. The starter does not run deployments, accept model-generated commands, contact an org, or send metadata to a hosted model. The model’s review is a draft; check it against the displayed evidence.
 
 ## How the repos fit together
 

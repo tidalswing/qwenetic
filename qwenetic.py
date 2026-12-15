@@ -25,6 +25,8 @@ PROMPT = ("You are a local Salesforce change reviewer. Call inspect_sample with 
 
 
 def sf_version():
+    if sys.platform != "darwin":
+        return "Salesforce CLI check not enabled on this platform"
     sf = shutil.which("sf")
     if not sf:
         return "Salesforce CLI not installed"
@@ -34,30 +36,35 @@ def sf_version():
                "HOME": home, "TMPDIR": home, "SF_DISABLE_TELEMETRY": "true",
                "SF_AUTOUPDATE_DISABLE": "true", "SF_DISABLE_AUTOUPDATE": "true",
                "SF_HIDE_RELEASE_NOTES": "true"}
-        p = subprocess.run([sf, "--version"], cwd=home, env=env,
-                           capture_output=True, text=True, timeout=20, check=True)
+        try:
+            p = subprocess.run([sf, "--version"], cwd=home, env=env,
+                               stdin=subprocess.DEVNULL, capture_output=True,
+                               text=True, encoding="utf-8", errors="replace",
+                               timeout=20, check=True)
+        except (OSError, subprocess.SubprocessError):
+            return "Salesforce CLI version check unavailable"
     m = re.search(r"@salesforce/cli/[0-9][0-9A-Za-z.+-]*", p.stdout)
     if not m:
-        raise ValueError("Could not verify Salesforce CLI version")
+        return "Salesforce CLI version check unavailable"
     return m.group()
 
 
 def sample():
     return subprocess.check_output([
-        sys.executable, "-B", str(VENDOR / "sf_change_brief.py"),
+        sys.executable, "-I", "-B", str(VENDOR / "sf_change_brief.py"),
         str(VENDOR / "examples/sample-project"), "--changed-fields",
         str(VENDOR / "examples/changed-fields.txt"),
-    ], cwd=VENDOR, text=True, timeout=15)
+    ], cwd=VENDOR, stdin=subprocess.DEVNULL, text=True, timeout=15)
 
 
-def dispatch(message):
+def dispatch(message, evidence=None):
     calls = message.get("tool_calls", [])
     if not isinstance(calls, list) or len(calls) != 1 or not isinstance(calls[0], dict):
         raise ValueError("Expected exactly one inspect_sample tool call")
     fn = calls[0].get("function", {})
     if not isinstance(fn, dict) or fn.get("name") != "inspect_sample" or fn.get("arguments") != {}:
         raise ValueError("Tool or arguments not allowed")
-    return {"sf_cli": sf_version(), "evidence": sample()}
+    return {"sf_cli": sf_version(), "evidence": sample() if evidence is None else evidence}
 
 
 def ollama(model, messages, tools=None):
@@ -74,6 +81,8 @@ def ollama(model, messages, tools=None):
         if resp.status != 200 or len(raw) > 1_048_576:
             raise ValueError(f"Local Ollama request failed (HTTP {resp.status})")
         result = json.loads(raw)
+        if not isinstance(result, dict):
+            raise ValueError("Invalid local model response")
         if result.get("done_reason") == "length":
             raise ValueError("Local model response was truncated")
         message = result.get("message")
@@ -88,15 +97,15 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", choices=["qwen3.6:latest", "qwen3:32b"])
     args = p.parse_args()
+    evidence = sample()
+    print(evidence, end="", flush=True)
     if not args.model:
-        print(sample(), end="")
         return
     msgs = [{"role": "system", "content": PROMPT},
             {"role": "user", "content": "Use the tool now. Review the fictional Budget field."}]
     call = ollama(args.model, msgs, [TOOL])
-    result = dispatch(call)
+    result = dispatch(call, evidence)
     print(f"Local model tool call: inspect_sample | {result['sf_cli']}", flush=True)
-    print(result["evidence"], flush=True)
     msgs += [call, {"role": "tool", "tool_name": "inspect_sample",
                     "content": json.dumps(result)}]
     advice = ollama(args.model, msgs)
