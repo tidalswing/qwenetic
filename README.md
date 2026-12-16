@@ -35,7 +35,7 @@ A future sandbox adapter would be a separate, explicitly authorized step. This r
 python3 -B -m unittest discover -s tests -v
 ```
 
-Built by [Tidal Swing](https://tidalswing.com). Free and MIT licensed. Quotient is optional and not required; no Quotient integration is shipped here. [Contact Gary about implementation](https://www.linkedin.com/in/garystrahle).
+Built by [Tidal Swing](https://tidalswing.com). Free and MIT licensed. Run Qwenetic on its own, or use its evidence report as a review step in an optional paid [Quotient](https://quotient.technology/) workflow. No integration is bundled. [Contact Gary about implementation](https://www.linkedin.com/in/garystrahle).
 
 ## Upstream
 
